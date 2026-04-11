@@ -36,6 +36,8 @@ function buildOrganizationSchema(config: SiteConfig): object | null {
     }
     if (config.orgEmail) schema.email = config.orgEmail
     if (config.orgPhone) schema.telephone = config.orgPhone
+    const rating = getAggregateRating(config)
+    if (rating) schema.aggregateRating = rating
     if (config.orgAddress || config.orgCity || config.orgCountry) {
         schema.address = {
             "@type": "PostalAddress",
@@ -97,12 +99,12 @@ function buildLocalBusinessSchema(config: SiteConfig): object | null {
 
 // ─── Per-page schema builders ────────────────────────────────────────────────
 
-function buildFAQPageSchema(page: PageSchema, siteUrl: string): object | null {
+function buildFAQPageSchema(page: PageSchema, config: SiteConfig): object | null {
     if (!page.schemaTypes.includes("FAQPage")) return null
     if (!page.faqItems || page.faqItems.length === 0) return null
     return {
         "@type": "FAQPage",
-        "@id": `${siteUrl}${page.pagePath.replace(/^\//, "")}#faqpage`,
+        "@id": `${ensureTrailingSlash(config.siteUrl)}${page.pagePath.replace(/^\//, "")}#faqpage`,
         mainEntity: page.faqItems.map(faq => ({
             "@type": "Question",
             name: faq.question,
@@ -118,7 +120,7 @@ function buildServiceSchema(page: PageSchema, config: SiteConfig): object | null
     if (!page.schemaTypes.includes("Service")) return null
     const schema: Record<string, unknown> = {
         "@type": "Service",
-        "@id": `${config.siteUrl}${page.pagePath.replace(/^\//, "")}#service`,
+        "@id": `${ensureTrailingSlash(config.siteUrl)}${page.pagePath.replace(/^\//, "")}#service`,
         name: page.serviceType || page.pageTitle,
         url: `${ensureTrailingSlash(config.siteUrl)}${page.pagePath.replace(/^\//, "")}`,
         provider: { "@id": `${config.siteUrl}#organization` },
@@ -137,7 +139,7 @@ function buildServiceSchema(page: PageSchema, config: SiteConfig): object | null
 function buildPageBreadcrumb(page: PageSchema, config: SiteConfig): object {
     return {
         "@type": "BreadcrumbList",
-        "@id": `${config.siteUrl}${page.pagePath.replace(/^\//, "")}#breadcrumb`,
+        "@id": `${ensureTrailingSlash(config.siteUrl)}${page.pagePath.replace(/^\//, "")}#breadcrumb`,
         itemListElement: [
             {
                 "@type": "ListItem",
@@ -260,21 +262,22 @@ function buildHowToSchema(page: PageSchema, config: SiteConfig): object | null {
     return schema
 }
 
-function buildReviewSchema(page: PageSchema, config: SiteConfig): object | null {
-    if (!page.schemaTypes.includes("Review")) return null
-    if (!page.reviewRatingValue) return null
-    const pageUrl = `${ensureTrailingSlash(config.siteUrl)}${page.pagePath.replace(/^\//, "")}`
+/** Review data is not emitted standalone — it's nested into the Organization entity via getAggregateRating. */
+function buildReviewSchema(_page: PageSchema, _config: SiteConfig): object | null {
+    return null
+}
+
+/** Finds the first Review page schema and returns an AggregateRating object to nest inside a parent entity. */
+function getAggregateRating(config: SiteConfig): object | null {
+    const reviewPage = config.pageSchemas?.find(
+        p => p.schemaTypes.includes("Review") && p.reviewRatingValue
+    )
+    if (!reviewPage) return null
     return {
         "@type": "AggregateRating",
-        "@id": `${pageUrl}#rating`,
-        itemReviewed: {
-            "@type": "LocalBusiness",
-            name: page.reviewItemName || config.orgName || config.siteName,
-            "@id": `${config.siteUrl}#organization`,
-        },
-        ratingValue: page.reviewRatingValue,
-        bestRating: page.reviewBestRating || "5",
-        reviewCount: page.reviewCount || "1",
+        ratingValue: reviewPage.reviewRatingValue,
+        bestRating: reviewPage.reviewBestRating || "5",
+        reviewCount: reviewPage.reviewCount || "1",
     }
 }
 

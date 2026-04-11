@@ -10,7 +10,7 @@ const certDir = path.join(process.env.HOME ?? "", ".vite-plugin-mkcert")
 
 export default {
     plugins: [react(), framer(), tailwindcss()],
-    server: useHttps && fs.existsSync(path.join(certDir, "cert.pem"))
+    server: useHttps && fs.existsSync(path.join(certDir, "cert.pem")) && fs.existsSync(path.join(certDir, "dev.pem"))
         ? {
             https: {
                 key: fs.readFileSync(path.join(certDir, "dev.pem")),
