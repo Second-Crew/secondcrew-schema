@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { generateLLMsTxt } from "../lib/llmstxt"
 import { saveConfig } from "../lib/storage"
-import type { SiteConfig } from "../lib/types"
+import type { PageEntry, SiteConfig } from "../lib/types"
 
 interface Props {
     nav: React.ReactNode
@@ -14,8 +14,10 @@ export function LLMsTxt({ nav, config, onSave }: Props) {
     const [mode, setMode] = useState<"generated" | "custom">("generated")
     const [saving, setSaving] = useState(false)
     const [copied, setCopied] = useState(false)
+    const [pages, setPages] = useState<PageEntry[]>(config?.pages ?? [])
 
-    const generated = config ? generateLLMsTxt(config) : ""
+    const configWithPages = config ? { ...config, pages } : config
+    const generated = configWithPages ? generateLLMsTxt(configWithPages) : ""
 
     useEffect(() => {
         if (config?.llmsTxt) {
@@ -30,10 +32,22 @@ export function LLMsTxt({ nav, config, onSave }: Props) {
         if (mode === "generated") setContent(generated)
     }, [mode, generated])
 
+    function addPage() {
+        setPages(p => [...p, { path: "/", title: "", description: "" }])
+    }
+
+    function updatePage(index: number, field: keyof PageEntry, value: string) {
+        setPages(p => p.map((pg, i) => i === index ? { ...pg, [field]: value } : pg))
+    }
+
+    function removePage(index: number) {
+        setPages(p => p.filter((_, i) => i !== index))
+    }
+
     async function handleSave() {
         if (!config) return
         setSaving(true)
-        const updated: SiteConfig = { ...config, llmsTxt: content }
+        const updated: SiteConfig = { ...config, pages, llmsTxt: mode === "custom" ? content : "" }
         await saveConfig(updated)
         onSave(updated)
         setSaving(false)
@@ -74,6 +88,59 @@ export function LLMsTxt({ nav, config, onSave }: Props) {
                         (ChatGPT, Perplexity, Gemini) how to read and cite your site. Add it to your Framer
                         custom files or serve it from your domain.
                     </p>
+                </div>
+
+                {/* Pages editor */}
+                <div style={{
+                    background: "var(--bg-secondary)", border: "1px solid var(--border)",
+                    borderRadius: 8, padding: 12, marginBottom: 16,
+                }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                        <p style={{ fontWeight: 600, fontSize: 12 }}>Key Pages</p>
+                        <button className="btn btn-secondary" onClick={addPage} style={{ fontSize: 11, padding: "3px 8px" }}>
+                            + Add Page
+                        </button>
+                    </div>
+                    {pages.length === 0 && (
+                        <p style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                            No pages added — defaults to About &amp; Contact. Add your service pages for better AI coverage.
+                        </p>
+                    )}
+                    {pages.map((page, i) => (
+                        <div key={i} style={{
+                            display: "grid", gridTemplateColumns: "80px 1fr auto", gap: 6,
+                            alignItems: "start", marginBottom: 6,
+                        }}>
+                            <input
+                                value={page.path}
+                                onChange={e => updatePage(i, "path", e.target.value)}
+                                placeholder="/path"
+                                style={{ fontSize: 11 }}
+                            />
+                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                                <input
+                                    value={page.title}
+                                    onChange={e => updatePage(i, "title", e.target.value)}
+                                    placeholder="Page title"
+                                    style={{ fontSize: 11 }}
+                                />
+                                <input
+                                    value={page.description ?? ""}
+                                    onChange={e => updatePage(i, "description", e.target.value)}
+                                    placeholder="Brief description (optional)"
+                                    style={{ fontSize: 11 }}
+                                />
+                            </div>
+                            <button
+                                onClick={() => removePage(i)}
+                                style={{
+                                    background: "transparent", border: "none", cursor: "pointer",
+                                    color: "var(--text-secondary)", fontSize: 14, padding: "2px 4px",
+                                }}
+                                title="Remove page"
+                            >×</button>
+                        </div>
+                    ))}
                 </div>
 
                 {/* Mode toggle */}

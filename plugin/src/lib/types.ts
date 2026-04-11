@@ -16,6 +16,12 @@ export interface SocialLinks {
     youtube?: string
 }
 
+export interface PageEntry {
+    path: string       // e.g. "/putting-greens"
+    title: string      // e.g. "Custom Putting Greens"
+    description?: string // brief note for LLMs.txt
+}
+
 export interface SiteConfig {
     // Identity
     siteName: string
@@ -36,6 +42,12 @@ export interface SiteConfig {
     // Business hours (LocalBusiness only)
     businessHours?: string
 
+    // Key pages (used in LLMs.txt and per-page schema)
+    pages?: PageEntry[]
+
+    // Per-page schemas (FAQPage, Service)
+    pageSchemas?: PageSchema[]
+
     // Enabled schemas
     enabledSchemas: EnabledSchemas
 
@@ -52,6 +64,78 @@ export interface EnabledSchemas {
     website: boolean
     localBusiness: boolean
     breadcrumb: boolean
+}
+
+// ─── Per-page schema ─────────────────────────────────────────────────────────
+
+export type PageSchemaType =
+    | "FAQPage"
+    | "Service"
+    | "Article"
+    | "Product"
+    | "Event"
+    | "HowTo"
+    | "Review"
+    | "VideoObject"
+
+export interface FAQItem {
+    question: string
+    answer: string
+}
+
+export interface HowToStep {
+    name: string
+    text: string
+    imageUrl?: string
+}
+
+export interface PageSchema {
+    pagePath: string       // e.g. "/putting-greens"
+    pageTitle: string
+    schemaTypes: PageSchemaType[]
+    // FAQPage data
+    faqItems?: FAQItem[]
+    // Service data
+    serviceType?: string
+    serviceDescription?: string
+    areaServed?: string
+    priceRange?: string
+    // Article data
+    articleAuthor?: string
+    articleDatePublished?: string
+    articleDateModified?: string
+    articleImage?: string
+    // Product data
+    productBrand?: string
+    productPrice?: string
+    productCurrency?: string
+    productAvailability?: string   // "InStock" | "OutOfStock" | "PreOrder"
+    productRatingValue?: string
+    productReviewCount?: string
+    // Event data
+    eventStartDate?: string
+    eventEndDate?: string
+    eventLocation?: string
+    eventDescription?: string
+    eventPerformer?: string
+    eventOfferPrice?: string
+    eventOfferCurrency?: string
+    eventOfferUrl?: string
+    // HowTo data
+    howToSteps?: HowToStep[]
+    howToTotalTime?: string        // ISO 8601 duration, e.g. "PT30M"
+    // Review / AggregateRating data
+    reviewItemName?: string
+    reviewRatingValue?: string
+    reviewBestRating?: string
+    reviewCount?: string
+    // VideoObject data
+    videoName?: string
+    videoDescription?: string
+    videoThumbnailUrl?: string
+    videoUploadDate?: string
+    videoContentUrl?: string
+    videoDuration?: string         // ISO 8601 duration
 }
 
 // ─── Schema validation ────────────────────────────────────────────────────────

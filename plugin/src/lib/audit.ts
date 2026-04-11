@@ -76,6 +76,13 @@ export function runAudit(config: SiteConfig): AuditResult {
             passed: config.siteType === "local_business" ? config.enabledSchemas.localBusiness : true,
             severity: config.siteType === "local_business" ? "critical" : "nice",
         },
+        {
+            id: "page_schemas",
+            label: "Per-page schemas configured",
+            description: "FAQPage and Service schemas boost rich results for individual pages.",
+            passed: (config.pageSchemas?.length ?? 0) > 0,
+            severity: "important",
+        },
     ]
 
     const weights = { critical: 3, important: 2, nice: 1 }
@@ -91,6 +98,11 @@ export function runAudit(config: SiteConfig): AuditResult {
     if (config.enabledSchemas.website) schemaTypes.push("WebSite")
     if (config.enabledSchemas.localBusiness) schemaTypes.push("LocalBusiness")
     if (config.enabledSchemas.breadcrumb) schemaTypes.push("BreadcrumbList")
+    for (const ps of config.pageSchemas ?? []) {
+        for (const t of ps.schemaTypes) {
+            if (!schemaTypes.includes(t)) schemaTypes.push(t)
+        }
+    }
 
     return { score, checks, schemaTypes }
 }

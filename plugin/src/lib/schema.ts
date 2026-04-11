@@ -1,4 +1,4 @@
-import type { SiteConfig } from "./types"
+import type { PageSchema, SiteConfig } from "./types"
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -95,6 +95,230 @@ function buildLocalBusinessSchema(config: SiteConfig): object | null {
     return schema
 }
 
+// ─── Per-page schema builders ────────────────────────────────────────────────
+
+function buildFAQPageSchema(page: PageSchema, siteUrl: string): object | null {
+    if (!page.schemaTypes.includes("FAQPage")) return null
+    if (!page.faqItems || page.faqItems.length === 0) return null
+    return {
+        "@type": "FAQPage",
+        "@id": `${siteUrl}${page.pagePath.replace(/^\//, "")}#faqpage`,
+        mainEntity: page.faqItems.map(faq => ({
+            "@type": "Question",
+            name: faq.question,
+            acceptedAnswer: {
+                "@type": "Answer",
+                text: faq.answer,
+            },
+        })),
+    }
+}
+
+function buildServiceSchema(page: PageSchema, config: SiteConfig): object | null {
+    if (!page.schemaTypes.includes("Service")) return null
+    const schema: Record<string, unknown> = {
+        "@type": "Service",
+        "@id": `${config.siteUrl}${page.pagePath.replace(/^\//, "")}#service`,
+        name: page.serviceType || page.pageTitle,
+        url: `${ensureTrailingSlash(config.siteUrl)}${page.pagePath.replace(/^\//, "")}`,
+        provider: { "@id": `${config.siteUrl}#organization` },
+    }
+    if (page.serviceDescription) schema.description = page.serviceDescription
+    if (page.areaServed) {
+        schema.areaServed = {
+            "@type": "Place",
+            name: page.areaServed,
+        }
+    }
+    if (page.priceRange) schema.priceRange = page.priceRange
+    return schema
+}
+
+function buildPageBreadcrumb(page: PageSchema, config: SiteConfig): object {
+    return {
+        "@type": "BreadcrumbList",
+        "@id": `${config.siteUrl}${page.pagePath.replace(/^\//, "")}#breadcrumb`,
+        itemListElement: [
+            {
+                "@type": "ListItem",
+                position: 1,
+                name: "Home",
+                item: config.siteUrl,
+            },
+            {
+                "@type": "ListItem",
+                position: 2,
+                name: page.pageTitle,
+                item: `${ensureTrailingSlash(config.siteUrl)}${page.pagePath.replace(/^\//, "")}`,
+            },
+        ],
+    }
+}
+
+function buildArticleSchema(page: PageSchema, config: SiteConfig): object | null {
+    if (!page.schemaTypes.includes("Article")) return null
+    const pageUrl = `${ensureTrailingSlash(config.siteUrl)}${page.pagePath.replace(/^\//, "")}`
+    const schema: Record<string, unknown> = {
+        "@type": "Article",
+        "@id": `${pageUrl}#article`,
+        headline: page.pageTitle,
+        url: pageUrl,
+        publisher: { "@id": `${config.siteUrl}#organization` },
+    }
+    if (page.articleAuthor) schema.author = { "@type": "Person", name: page.articleAuthor }
+    if (page.articleDatePublished) schema.datePublished = page.articleDatePublished
+    if (page.articleDateModified) schema.dateModified = page.articleDateModified
+    if (page.articleImage) schema.image = page.articleImage
+    if (page.serviceDescription) schema.description = page.serviceDescription
+    return schema
+}
+
+function buildProductSchema(page: PageSchema, config: SiteConfig): object | null {
+    if (!page.schemaTypes.includes("Product")) return null
+    const pageUrl = `${ensureTrailingSlash(config.siteUrl)}${page.pagePath.replace(/^\//, "")}`
+    const schema: Record<string, unknown> = {
+        "@type": "Product",
+        "@id": `${pageUrl}#product`,
+        name: page.pageTitle,
+        url: pageUrl,
+    }
+    if (page.serviceDescription) schema.description = page.serviceDescription
+    if (page.articleImage) schema.image = page.articleImage
+    if (page.productBrand) schema.brand = { "@type": "Brand", name: page.productBrand }
+    if (page.productPrice && page.productCurrency) {
+        schema.offers = {
+            "@type": "Offer",
+            price: page.productPrice,
+            priceCurrency: page.productCurrency,
+            availability: `https://schema.org/${page.productAvailability || "InStock"}`,
+            seller: { "@id": `${config.siteUrl}#organization` },
+        }
+    }
+    if (page.productRatingValue) {
+        schema.aggregateRating = {
+            "@type": "AggregateRating",
+            ratingValue: page.productRatingValue,
+            reviewCount: page.productReviewCount || "1",
+        }
+    }
+    return schema
+}
+
+function buildEventSchema(page: PageSchema, config: SiteConfig): object | null {
+    if (!page.schemaTypes.includes("Event")) return null
+    const pageUrl = `${ensureTrailingSlash(config.siteUrl)}${page.pagePath.replace(/^\//, "")}`
+    const schema: Record<string, unknown> = {
+        "@type": "Event",
+        "@id": `${pageUrl}#event`,
+        name: page.pageTitle,
+        url: pageUrl,
+    }
+    if (page.eventDescription) schema.description = page.eventDescription
+    if (page.eventStartDate) schema.startDate = page.eventStartDate
+    if (page.eventEndDate) schema.endDate = page.eventEndDate
+    if (page.eventLocation) {
+        schema.location = { "@type": "Place", name: page.eventLocation }
+    }
+    if (page.eventPerformer) {
+        schema.performer = { "@type": "Person", name: page.eventPerformer }
+    }
+    if (page.eventOfferPrice) {
+        schema.offers = {
+            "@type": "Offer",
+            price: page.eventOfferPrice,
+            priceCurrency: page.eventOfferCurrency || "USD",
+            ...(page.eventOfferUrl ? { url: page.eventOfferUrl } : {}),
+        }
+    }
+    if (page.articleImage) schema.image = page.articleImage
+    return schema
+}
+
+function buildHowToSchema(page: PageSchema, config: SiteConfig): object | null {
+    if (!page.schemaTypes.includes("HowTo")) return null
+    if (!page.howToSteps?.length) return null
+    const pageUrl = `${ensureTrailingSlash(config.siteUrl)}${page.pagePath.replace(/^\//, "")}`
+    const schema: Record<string, unknown> = {
+        "@type": "HowTo",
+        "@id": `${pageUrl}#howto`,
+        name: page.pageTitle,
+        url: pageUrl,
+        step: page.howToSteps.map((step, i) => {
+            const s: Record<string, unknown> = {
+                "@type": "HowToStep",
+                position: i + 1,
+                name: step.name,
+                text: step.text,
+            }
+            if (step.imageUrl) s.image = step.imageUrl
+            return s
+        }),
+    }
+    if (page.serviceDescription) schema.description = page.serviceDescription
+    if (page.howToTotalTime) schema.totalTime = page.howToTotalTime
+    if (page.articleImage) schema.image = page.articleImage
+    return schema
+}
+
+function buildReviewSchema(page: PageSchema, config: SiteConfig): object | null {
+    if (!page.schemaTypes.includes("Review")) return null
+    if (!page.reviewRatingValue) return null
+    const pageUrl = `${ensureTrailingSlash(config.siteUrl)}${page.pagePath.replace(/^\//, "")}`
+    return {
+        "@type": "AggregateRating",
+        "@id": `${pageUrl}#rating`,
+        itemReviewed: {
+            "@type": "LocalBusiness",
+            name: page.reviewItemName || config.orgName || config.siteName,
+            "@id": `${config.siteUrl}#organization`,
+        },
+        ratingValue: page.reviewRatingValue,
+        bestRating: page.reviewBestRating || "5",
+        reviewCount: page.reviewCount || "1",
+    }
+}
+
+function buildVideoSchema(page: PageSchema, _config: SiteConfig): object | null {
+    if (!page.schemaTypes.includes("VideoObject")) return null
+    if (!page.videoName || !page.videoThumbnailUrl) return null
+    const schema: Record<string, unknown> = {
+        "@type": "VideoObject",
+        name: page.videoName,
+        thumbnailUrl: page.videoThumbnailUrl,
+    }
+    if (page.videoDescription) schema.description = page.videoDescription
+    if (page.videoUploadDate) schema.uploadDate = page.videoUploadDate
+    if (page.videoContentUrl) schema.contentUrl = page.videoContentUrl
+    if (page.videoDuration) schema.duration = page.videoDuration
+    return schema
+}
+
+// ─── Aggregate per-page schemas ─────────────────────────────────────────────
+
+const PAGE_SCHEMA_BUILDERS = [
+    buildFAQPageSchema,
+    buildServiceSchema,
+    buildArticleSchema,
+    buildProductSchema,
+    buildEventSchema,
+    buildHowToSchema,
+    buildReviewSchema,
+    buildVideoSchema,
+] as const
+
+function buildPageSchemas(config: SiteConfig): object[] {
+    if (!config.pageSchemas?.length) return []
+    const entities: object[] = []
+    for (const page of config.pageSchemas) {
+        for (const builder of PAGE_SCHEMA_BUILDERS) {
+            const entity = builder(page, config as never)
+            if (entity) entities.push(entity)
+        }
+        entities.push(buildPageBreadcrumb(page, config))
+    }
+    return entities
+}
+
 // ─── Main: build full @graph JSON-LD ─────────────────────────────────────────
 
 export function buildSchemaGraph(config: SiteConfig): string {
@@ -102,6 +326,8 @@ export function buildSchemaGraph(config: SiteConfig): string {
         buildOrganizationSchema(config),
         buildWebSiteSchema(config),
         buildLocalBusinessSchema(config),
+        buildBreadcrumbSchema(config),
+        ...buildPageSchemas(config),
     ].filter(Boolean)
 
     const graph = {
@@ -116,13 +342,29 @@ export function buildSchemaScriptTag(config: SiteConfig): string {
     return `<script type="application/ld+json">\n${buildSchemaGraph(config)}\n</script>`
 }
 
+// ─── Breadcrumb (homepage-level; per-page needs CMS mapping) ────────────────
+
+function buildBreadcrumbSchema(config: SiteConfig): object | null {
+    if (!config.enabledSchemas.breadcrumb) return null
+    return {
+        "@type": "BreadcrumbList",
+        "@id": `${config.siteUrl}#breadcrumb`,
+        itemListElement: [
+            {
+                "@type": "ListItem",
+                position: 1,
+                name: "Home",
+                item: config.siteUrl,
+            },
+        ],
+    }
+}
+
 // ─── Validation ───────────────────────────────────────────────────────────────
 
-export interface ValidationIssue {
-    field: string
-    message: string
-    severity: "error" | "warning"
-}
+// Re-export the canonical type from types.ts
+import type { ValidationIssue } from "./types"
+export type { ValidationIssue }
 
 export function validateConfig(config: SiteConfig): ValidationIssue[] {
     const issues: ValidationIssue[] = []

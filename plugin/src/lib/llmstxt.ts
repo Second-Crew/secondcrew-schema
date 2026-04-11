@@ -7,8 +7,13 @@ import type { SiteConfig } from "./types"
 // - Content sections in markdown
 // - File lists with [name](url): optional notes
 
+function ensureTrailingSlash(url: string): string {
+    return url.endsWith("/") ? url : url + "/"
+}
+
 export function generateLLMsTxt(config: SiteConfig): string {
-    const { siteName, siteUrl, description, orgName, orgEmail, socialLinks, siteType } = config
+    const { siteName, description, orgName, orgEmail, socialLinks, siteType } = config
+    const siteUrl = ensureTrailingSlash(config.siteUrl)
 
     const typeLabels: Record<string, string> = {
         local_business: "local business",
@@ -59,8 +64,20 @@ export function generateLLMsTxt(config: SiteConfig): string {
     lines.push("## Key Pages")
     lines.push("")
     lines.push(`- [Homepage](${siteUrl}): Main entry point`)
-    lines.push(`- [About](${siteUrl}about): About the organization`)
-    lines.push(`- [Contact](${siteUrl}contact): Contact information`)
+
+    // User-defined pages
+    const pages = config.pages ?? []
+    if (pages.length > 0) {
+        for (const page of pages) {
+            const url = siteUrl + page.path.replace(/^\//, "")
+            const note = page.description ? `: ${page.description}` : ""
+            lines.push(`- [${page.title}](${url})${note}`)
+        }
+    } else {
+        // Fallback generic pages
+        lines.push(`- [About](${siteUrl}about): About the organization`)
+        lines.push(`- [Contact](${siteUrl}contact): Contact information`)
+    }
     lines.push("")
 
     // Optional section

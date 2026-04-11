@@ -1,8 +1,8 @@
 {
-  "id": "secondcrew-schema",
+  "id": "sc2geo",
   "name": "Schema & GEO by Second Crew",
   "description": "Generate JSON-LD schema markup, GEO readiness score, and LLMs.txt for AI search visibility.",
   "icon": "https://framer.com/images/favicons/favicon.png",
   "permissions": ["contentful", "custom-code"],
-  "modes": ["default"]
+  "modes": ["canvas"]
 }
