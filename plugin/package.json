@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "vite",
+    "dev:http": "VITE_NO_HTTPS=true vite --port 5174",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },
