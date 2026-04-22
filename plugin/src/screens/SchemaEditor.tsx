@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { framer } from "framer-plugin"
 import { buildSchemaGraph, buildSchemaScriptTag } from "../lib/schema"
+import { getStarterPageSchemas } from "../lib/presets"
 import { saveConfig } from "../lib/storage"
 import type { FAQItem, HowToStep, PageSchema, PageSchemaType, SiteConfig } from "../lib/types"
 
@@ -84,6 +85,7 @@ export function SchemaEditor({ nav, config, onSave }: Props) {
                     <PageSchemaEditor
                         schemas={pageSchemas}
                         onChange={setPageSchemas}
+                        onLoadStarter={() => setPageSchemas(getStarterPageSchemas(config.siteType, config.orgCity))}
                     />
                 ) : (
                     <pre style={{
@@ -170,9 +172,11 @@ const ALL_PAGE_TYPES: { type: PageSchemaType; label: string }[] = [
 function PageSchemaEditor({
     schemas,
     onChange,
+    onLoadStarter,
 }: {
     schemas: PageSchema[]
     onChange: (s: PageSchema[]) => void
+    onLoadStarter: () => void
 }) {
     function addPage() {
         onChange([...schemas, { pagePath: "/", pageTitle: "", schemaTypes: [] }])
@@ -438,9 +442,16 @@ function PageSchemaEditor({
                 </div>
             ))}
 
-            <button className="btn btn-secondary btn-full" onClick={addPage}>
-                + Add Page Schema
-            </button>
+            <div style={{ display: "flex", gap: 8 }}>
+                <button className="btn btn-secondary" style={{ flex: 1 }} onClick={addPage}>
+                    + Add Page Schema
+                </button>
+                {schemas.length === 0 && (
+                    <button className="btn btn-secondary" style={{ flex: 1 }} onClick={onLoadStarter}>
+                        ✦ Load starter
+                    </button>
+                )}
+            </div>
         </div>
     )
 }

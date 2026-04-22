@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { generateLLMsTxt } from "../lib/llmstxt"
+import { getStarterPages } from "../lib/presets"
 import { saveConfig } from "../lib/storage"
 import type { PageEntry, SiteConfig } from "../lib/types"
 
@@ -102,9 +103,18 @@ export function LLMsTxt({ nav, config, onSave }: Props) {
                         </button>
                     </div>
                     {pages.length === 0 && (
-                        <p style={{ fontSize: 11, color: "var(--text-secondary)" }}>
-                            No pages added — defaults to About &amp; Contact. Add your service pages for better AI coverage.
-                        </p>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                            <p style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                                No pages added — defaults to About &amp; Contact. Add your service pages for better AI coverage.
+                            </p>
+                            <button
+                                className="btn btn-secondary"
+                                onClick={() => setPages(getStarterPages(config.siteType))}
+                                style={{ fontSize: 11, padding: "4px 10px", alignSelf: "flex-start" }}
+                            >
+                                ✦ Load starter pages
+                            </button>
+                        </div>
                     )}
                     {pages.map((page, i) => (
                         <div key={i} style={{

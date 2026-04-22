@@ -98,10 +98,20 @@ export function runAudit(config: SiteConfig): AuditResult {
     if (config.enabledSchemas.website) schemaTypes.push("WebSite")
     if (config.enabledSchemas.localBusiness) schemaTypes.push("LocalBusiness")
     if (config.enabledSchemas.breadcrumb) schemaTypes.push("BreadcrumbList")
+    // Review data is nested into Organization as AggregateRating rather than
+    // emitted as a standalone entity — surface it under that name, not "Review".
+    let hasReviewData = false
     for (const ps of config.pageSchemas ?? []) {
         for (const t of ps.schemaTypes) {
+            if (t === "Review") {
+                hasReviewData = true
+                continue
+            }
             if (!schemaTypes.includes(t)) schemaTypes.push(t)
         }
+    }
+    if (hasReviewData && !schemaTypes.includes("AggregateRating")) {
+        schemaTypes.push("AggregateRating")
     }
 
     return { score, checks, schemaTypes }
