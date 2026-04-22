@@ -317,7 +317,9 @@ function buildPageSchemas(config: SiteConfig): object[] {
             const entity = builder(page, config as never)
             if (entity) entities.push(entity)
         }
-        entities.push(buildPageBreadcrumb(page, config))
+        if (config.enabledSchemas.breadcrumb) {
+            entities.push(buildPageBreadcrumb(page, config))
+        }
     }
     return entities
 }
@@ -342,7 +344,14 @@ export function buildSchemaGraph(config: SiteConfig): string {
 }
 
 export function buildSchemaScriptTag(config: SiteConfig): string {
-    return `<script type="application/ld+json">\n${buildSchemaGraph(config)}\n</script>`
+    // Escape characters that would break out of the <script> tag or JS context.
+    // JSON.stringify does not escape "<", U+2028, or U+2029 — all valid in JSON
+    // strings but unsafe inside an inline <script>.
+    const json = buildSchemaGraph(config)
+        .replace(/</g, "\\u003c")
+        .replace(/\u2028/g, "\\u2028")
+        .replace(/\u2029/g, "\\u2029")
+    return `<script type="application/ld+json">\n${json}\n</script>`
 }
 
 // ─── Breadcrumb (homepage-level; per-page needs CMS mapping) ────────────────
@@ -377,8 +386,8 @@ export function validateConfig(config: SiteConfig): ValidationIssue[] {
     }
     if (!config.siteUrl.trim()) {
         issues.push({ field: "siteUrl", message: "Site URL is required", severity: "error" })
-    } else if (!/^https?:\/\/.+/.test(config.siteUrl)) {
-        issues.push({ field: "siteUrl", message: "URL must start with https://", severity: "error" })
+    } else if (!/^https:\/\/.+/.test(config.siteUrl)) {
+        issues.push({ field: "siteUrl", message: "URL must start with https:// — AI crawlers and schema.org @id references require HTTPS", severity: "error" })
     }
     if (!config.description.trim()) {
         issues.push({ field: "description", message: "Description improves AI discoverability", severity: "warning" })
